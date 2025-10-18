@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Team Workspace</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/showdown/dist/showdown.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        'primary': '#4f46e5',
+                        'primary-hover': '#4338ca',
+                        'background': '#111827',
+                        'surface': '#1f2937',
+                        'surface-light': '#374151',
+                        'text-primary': '#f9fafb',
+                        'text-secondary': '#9ca3af',
+                        'border': '#374151',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .nav-link.active {
+            background-color: #4f46e5;
+            color: white;
+        }
+        .nav-link.active i, .nav-link.active span {
+            color: white;
+        }
+        .documentation-content h1, .documentation-content h2, .documentation-content h3 { color: #f9fafb; border-bottom: 1px solid #374151; padding-bottom: 0.3em; }
+        .documentation-content p { color: #d1d5db; }
+        .documentation-content a { color: #818cf8; }
+        .documentation-content code { background-color: #374151; color: #f3f4f6; padding: 0.2em 0.4em; border-radius: 3px; }
+        .documentation-content pre { background-color: #1f2937; padding: 1em; border-radius: 0.5rem; border: 1px solid #374151; }
+        .documentation-content pre code { background-color: transparent; padding: 0; }
+        .documentation-content ul, .documentation-content ol { color: #d1d5db; padding-left: 1.5em; }
+        .documentation-content blockquote { border-left: 4px solid #4f46e5; color: #9ca3af; padding-left: 1em; margin-left: 0; }
+        
+        /* Custom scrollbar for webkit browsers */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #1f2937; }
+        ::-webkit-scrollbar-thumb { background: #4b5563; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #6b7280; }
+
+        .page {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-background text-text-primary">
+
+    <div class="flex h-screen">
+        <!-- Sidebar Navigation -->
+        <aside class="w-20 bg-surface flex flex-col items-center py-4 space-y-6 border-r border-border">
+            <div class="text-primary">
+                <i class="fas fa-layer-group text-3xl"></i>
+            </div>
+            <nav class="flex flex-col items-center space-y-4 flex-1">
+                <a href="#" id="nav-dashboard" class="nav-link w-12 h-12 flex items-center justify-center rounded-lg text-text-secondary hover:bg-surface-light transition-all duration-200 active" title="Dashboard">
+                    <i class="fas fa-tachometer-alt text-xl"></i>
+                </a>
+                <a href="#" id="nav-tasks" class="nav-link w-12 h-12 flex items-center justify-center rounded-lg text-text-secondary hover:bg-surface-light transition-all duration-200" title="Tasks">
+                    <i class="fas fa-tasks text-xl"></i>
+                </a>
+                <a href="#" id="nav-documentation" class="nav-link w-12 h-12 flex items-center justify-center rounded-lg text-text-secondary hover:bg-surface-light transition-all duration-200" title="Documentation">
+                    <i class="fas fa-book text-xl"></i>
+                </a>
+                <a href="#" id="nav-tables" class="nav-link w-12 h-12 flex items-center justify-center rounded-lg text-text-secondary hover:bg-surface-light transition-all duration-200" title="Tables">
+                    <i class="fas fa-table text-xl"></i>
+                </a>
+            </nav>
+            <div class="text-center">
+                 <p class="text-xs text-text-secondary mb-1">User ID:</p>
+                 <p id="userIdDisplay" class="text-xs text-gray-400 break-all px-2"></p>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 p-6 md:p-8 overflow-y-auto">
+            <!-- Dashboard Page -->
+            <div id="page-dashboard" class="page">
+                <h1 class="text-3xl font-bold text-text-primary mb-6">Dashboard</h1>
+                <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
+                    <!-- Stat Cards -->
+                    <div class="bg-surface p-5 rounded-xl border border-border"><h3 class="text-text-secondary font-medium">Total Tasks</h3><p id="total-tasks" class="text-3xl font-bold text-text-primary mt-1">0</p></div>
+                    <div class="bg-surface p-5 rounded-xl border border-border"><h3 class="text-text-secondary font-medium">To Do</h3><p id="todo-tasks" class="text-3xl font-bold text-red-400 mt-1">0</p></div>
+                    <div class="bg-surface p-5 rounded-xl border border-border"><h3 class="text-text-secondary font-medium">In Progress</h3><p id="inprogress-tasks" class="text-3xl font-bold text-blue-400 mt-1">0</p></div>
+                    <div class="bg-surface p-5 rounded-xl border border-border"><h3 class="text-text-secondary font-medium">Done</h3><p id="done-tasks" class="text-3xl font-bold text-green-400 mt-1">0</p></div>
+                </div>
+                <div class="grid grid-cols-1 lg:grid-cols-5 gap-6 mt-6">
+                    <div class="lg:col-span-3 bg-surface p-6 rounded-xl border border-border">
+                        <h3 class="text-xl font-semibold mb-4 text-text-primary">Creative Canvas</h3>
+                        <div class="flex items-center space-x-2 mb-4 p-2 bg-background rounded-lg">
+                            <button id="tool-select" class="tool-btn p-2 rounded-md hover:bg-surface-light" title="Select & Link"><i class="fas fa-mouse-pointer"></i></button>
+                            <button id="tool-pencil" class="tool-btn p-2 rounded-md hover:bg-surface-light active" title="Pencil"><i class="fas fa-pencil-alt"></i></button>
+                            <button id="tool-rect" class="tool-btn p-2 rounded-md hover:bg-surface-light" title="Rectangle"><i class="far fa-square"></i></button>
+                            <button id="tool-circle" class="tool-btn p-2 rounded-md hover:bg-surface-light" title="Circle"><i class="far fa-circle"></i></button>
+                            <input type="color" id="tool-color" class="w-8 h-8 bg-transparent" value="#ffffff">
+                            <button id="tool-clear" class="p-2 rounded-md hover:bg-surface-light" title="Clear Canvas"><i class="fas fa-trash"></i></button>
+                        </div>
+                        <canvas id="drawing-canvas" width="500" height="300" class="rounded-lg w-full"></canvas>
+                    </div>
+                    <div class="lg:col-span-2 bg-surface p-6 rounded-xl border border-border">
+                        <h3 class="text-xl font-semibold mb-4 text-text-primary">Tasks Overview</h3>
+                        <canvas id="tasksChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tasks Page -->
+            <div id="page-tasks" class="page hidden">
+                 <div class="flex justify-between items-center mb-6">
+                    <h1 class="text-3xl font-bold text-text-primary">Task Board</h1>
+                    <button id="add-task-btn" class="bg-primary text-white px-4 py-2 rounded-lg shadow-lg shadow-primary/20 hover:bg-primary-hover transition"><i class="fas fa-plus mr-2"></i>New Task</button>
+                </div>
+                <div id="kanban-board" class="flex gap-6 overflow-x-auto pb-4"></div>
+            </div>
+
+            <!-- Documentation Page -->
+            <div id="page-documentation" class="page hidden">
+                <div class="flex justify-between items-center mb-6">
+                    <h1 class="text-3xl font-bold text-text-primary">Documentation</h1>
+                    <div class="flex items-center space-x-2">
+                        <button id="new-doc-btn" class="bg-primary text-white px-4 py-2 rounded-lg shadow-lg shadow-primary/20 hover:bg-primary-hover transition"><i class="fas fa-plus mr-2"></i>New Document</button>
+                        <button id="save-doc-btn" class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition hidden"><i class="fas fa-save mr-2"></i>Save</button>
+                        <button id="delete-doc-btn" class="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 transition hidden"><i class="fas fa-trash-alt mr-2"></i>Delete</button>
+                    </div>
+                </div>
+                <div class="grid grid-cols-12 gap-6 h-[calc(100vh-12rem)]">
+                    <div class="col-span-3 bg-surface rounded-xl border border-border p-4 overflow-y-auto"><h3 class="font-semibold text-lg mb-2 text-text-primary">Documents</h3><div id="doc-list" class="space-y-2"></div></div>
+                    <div class="col-span-9 flex flex-col space-y-4">
+                        <input type="text" id="doc-title-input" class="w-full p-3 bg-surface border border-border rounded-lg text-text-primary focus:ring-2 focus:ring-primary focus:border-primary outline-none" placeholder="Document Title" disabled>
+                        <div class="flex-grow grid grid-cols-2 gap-4">
+                            <textarea id="doc-editor" class="w-full h-full p-4 bg-surface rounded-lg border border-border resize-none text-text-primary focus:ring-2 focus:ring-primary focus:border-primary outline-none" placeholder="Write your markdown here..." disabled></textarea>
+                            <div id="doc-preview" class="bg-surface rounded-lg border border-border p-4 overflow-y-auto documentation-content"><p class="text-text-secondary">Select or create a document to start.</p></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tables Page -->
+            <div id="page-tables" class="page hidden">
+                 <div class="flex justify-between items-center mb-6">
+                    <h1 class="text-3xl font-bold text-text-primary">Data Tables</h1>
+                    <button id="new-table-btn" class="bg-primary text-white px-4 py-2 rounded-lg shadow-lg shadow-primary/20 hover:bg-primary-hover transition"><i class="fas fa-plus mr-2"></i>New Table</button>
+                </div>
+                <div class="flex items-start space-x-6">
+                    <div class="w-1/4 bg-surface p-4 rounded-xl border border-border"><h3 class="font-semibold text-lg mb-2 text-text-primary">Your Tables</h3><div id="table-list" class="space-y-2"></div></div>
+                    <div id="table-view-container" class="w-3/4 bg-surface p-4 rounded-xl border border-border hidden">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 id="current-table-name" class="font-semibold text-xl text-text-primary"></h3>
+                            <div>
+                                <button id="add-row-btn" class="bg-green-600 text-white px-3 py-1 rounded-lg hover:bg-green-700 transition text-sm">Add Row</button>
+                                <button id="add-col-btn" class="bg-blue-600 text-white px-3 py-1 rounded-lg hover:bg-blue-700 transition text-sm ml-2">Add Column</button>
+                                <button id="delete-table-btn" class="bg-red-600 text-white px-3 py-1 rounded-lg hover:bg-red-700 transition text-sm ml-2">Delete Table</button>
+                            </div>
+                        </div>
+                        <div class="overflow-auto"><table id="dynamic-table" class="w-full"><thead id="table-head"></thead><tbody id="table-body"></tbody></table></div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+    
+    <!-- Modals -->
+    <div id="task-modal" class="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center hidden z-50">
+        <div class="bg-surface p-8 rounded-xl border border-border shadow-2xl w-full max-w-md">
+            <h3 id="modal-title" class="text-2xl font-bold mb-6 text-text-primary">New Task</h3>
+            <form id="task-form">
+                <input type="hidden" id="task-id">
+                <div class="mb-4">
+                    <label for="task-title" class="block text-text-secondary mb-2">Title</label>
+                    <input type="text" id="task-title" class="w-full p-2 bg-background border border-border rounded-lg text-text-primary focus:ring-primary" required>
+                </div>
+                <div class="mb-4">
+                    <label for="task-description" class="block text-text-secondary mb-2">Description</label>
+                    <textarea id="task-description" rows="3" class="w-full p-2 bg-background border border-border rounded-lg text-text-primary focus:ring-primary"></textarea>
+                </div>
+                <div class="mb-6">
+                    <label for="task-assignee" class="block text-text-secondary mb-2">Assignee</label>
+                    <input type="text" id="task-assignee" class="w-full p-2 bg-background border border-border rounded-lg text-text-primary focus:ring-primary" placeholder="e.g., Team Member ID">
+                </div>
+                <div class="flex justify-end space-x-4">
+                    <button type="button" id="cancel-task-btn" class="bg-surface-light text-text-primary px-4 py-2 rounded-lg hover:bg-gray-600 transition">Cancel</button>
+                    <button type="submit" id="save-task-btn" class="bg-primary text-white px-4 py-2 rounded-lg hover:bg-primary-hover transition">Save Task</button>
+                    <button type="button" id="delete-task-btn" class="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 hidden">Delete</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+<script type="module">
+    // Firebase Imports
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc, onSnapshot, collection, addDoc, deleteDoc, updateDoc, query, writeBatch } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : { apiKey: "YOUR_API_KEY", authDomain: "YOUR_AUTH_DOMAIN", projectId: "YOUR_PROJECT_ID" };
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-workspace-app';
+    
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const auth = getAuth(app);
+
+    let userId = null;
+    let unsubscribes = [];
+
+    onAuthStateChanged(auth, user => {
+        if (user) {
+            userId = user.uid;
+            document.getElementById('userIdDisplay').textContent = userId.substring(0, 8) + '...';
+            initializeListeners();
+        } else {
+            const token = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+            (token ? signInWithCustomToken(auth, token) : signInAnonymously(auth)).catch(err => console.error("Auth Error:", err));
+        }
+    });
+
+    function initializeListeners() {
+        if (!userId) return;
+        unsubscribes.forEach(unsub => unsub());
+        unsubscribes = [];
+
+        const subscribe = (coll, renderer) => {
+            const q = collection(db, 'artifacts', appId, 'public', 'data', coll);
+            const unsub = onSnapshot(q, snapshot => {
+                const items = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                renderer(items);
+            });
+            unsubscribes.push(unsub);
+        };
+        
+        subscribe('tasks', (tasks) => {
+            renderTaskBoard(tasks);
+            updateDashboard(tasks);
+        });
+        subscribe('documents', renderDocList);
+        subscribe('tables', (tables) => {
+            renderTableList(tables);
+            if (currentTableId) {
+                const updated = tables.find(t => t.id === currentTableId);
+                updated ? renderTable(updated) : (document.getElementById('table-view-container').classList.add('hidden'), currentTableId = null);
+            }
+        });
+
+        const drawingDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'drawings', 'dashboard-canvas');
+        const unsubDrawing = onSnapshot(drawingDocRef, (docSnap) => {
+            if (docSnap.exists()) {
+                const remoteData = docSnap.data().objects;
+                if (JSON.stringify(drawingObjects) !== remoteData) {
+                    drawingObjects = JSON.parse(remoteData);
+                    drawCanvas();
+                }
+            }
+        });
+        unsubscribes.push(unsubDrawing);
+
+        initializeCanvas();
+    }
+
+    // --- NAVIGATION ---
+    const pages = document.querySelectorAll('.page');
+    const navLinks = document.querySelectorAll('.nav-link');
+    function showPage(pageId) {
+        pages.forEach(p => p.classList.add('hidden'));
+        document.getElementById(pageId).classList.remove('hidden');
+        navLinks.forEach(l => l.classList.remove('active'));
+        document.getElementById(`nav-${pageId.split('-')[1]}`).classList.add('active');
+    }
+    navLinks.forEach(link => link.addEventListener('click', e => {
+        e.preventDefault();
+        showPage(`page-${e.currentTarget.id.split('-')[1]}`);
+    }));
+
+    // --- DASHBOARD ---
+    let tasksChart = null;
+    function updateDashboard(tasks) {
+        const counts = tasks.reduce((acc, task) => {
+            acc[task.status || 'todo'] = (acc[task.status || 'todo'] || 0) + 1;
+            return acc;
+        }, { todo: 0, inprogress: 0, done: 0 });
+
+        document.getElementById('total-tasks').textContent = tasks.length;
+        document.getElementById('todo-tasks').textContent = counts.todo;
+        document.getElementById('inprogress-tasks').textContent = counts.inprogress;
+        document.getElementById('done-tasks').textContent = counts.done;
+        updateChart(counts);
+    }
+    function updateChart({ todo, inprogress, done }) {
+        const ctx = document.getElementById('tasksChart').getContext('2d');
+        const data = {
+            labels: ['To Do', 'In Progress', 'Done'],
+            datasets: [{
+                data: [todo, inprogress, done],
+                backgroundColor: ['#f87171', '#60a5fa', '#4ade80'],
+                borderColor: '#1f2937',
+                borderWidth: 4,
+            }]
+        };
+        if (tasksChart) {
+            tasksChart.data = data;
+            tasksChart.update();
+        } else {
+            tasksChart = new Chart(ctx, { type: 'doughnut', data, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#9ca3af' } } } } });
+        }
+    }
+
+    // --- CANVAS DRAWING ---
+    const canvas = document.getElementById('drawing-canvas');
+    const ctx = canvas.getContext('2d');
+    let drawing = false;
+    let currentTool = 'pencil';
+    let drawingObjects = [];
+    
+    function initializeCanvas() {
+        const toolBtns = document.querySelectorAll('.tool-btn');
+        toolBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                toolBtns.forEach(b => b.classList.remove('active', 'bg-primary', 'text-white'));
+                btn.classList.add('active', 'bg-primary', 'text-white');
+                currentTool = btn.id.split('-')[1];
+            });
+        });
+        document.getElementById('tool-clear').addEventListener('click', () => {
+            if (confirm('Clear canvas?')) {
+                drawingObjects = [];
+                saveCanvasState();
+                drawCanvas();
+            }
+        });
+        let startX, startY;
+        const getMousePos = e => {
+            const rect = canvas.getBoundingClientRect();
+            return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+        };
+        canvas.addEventListener('mousedown', e => {
+            const pos = getMousePos(e);
+            startX = pos.x;
+            startY = pos.y;
+            if (currentTool === 'select') return;
+            drawing = true;
+            drawingObjects.push({
+                type: currentTool, color: document.getElementById('tool-color').value,
+                startX, startY, endX: startX, endY: startY,
+                points: currentTool === 'pencil' ? [{x: startX, y: startY}] : []
+            });
+        });
+        canvas.addEventListener('mousemove', e => {
+            if (!drawing) return;
+            const pos = getMousePos(e);
+            let obj = drawingObjects[drawingObjects.length - 1];
+            if (obj.type === 'pencil') obj.points.push({ x: pos.x, y: pos.y });
+            else { obj.endX = pos.x; obj.endY = pos.y; }
+            drawCanvas();
+        });
+        canvas.addEventListener('mouseup', () => { if (drawing) { drawing = false; saveCanvasState(); } });
+        canvas.addEventListener('click', e => {
+            if (currentTool !== 'select') return;
+            const pos = getMousePos(e);
+            for (let i = drawingObjects.length - 1; i >= 0; i--) {
+                const obj = drawingObjects[i];
+                if (pos.x >= Math.min(obj.startX, obj.endX) && pos.x <= Math.max(obj.startX, obj.endX) &&
+                    pos.y >= Math.min(obj.startY, obj.endY) && pos.y <= Math.max(obj.startY, obj.endY)) {
+                    const link = prompt('Enter URL to link (or leave empty to remove link):', obj.link || 'https://');
+                    obj.link = link || null;
+                    saveCanvasState();
+                    break;
+                }
+            }
+        });
+    }
+    function drawCanvas() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        drawingObjects.forEach(obj => {
+            ctx.strokeStyle = obj.color;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            if (obj.type === 'pencil') {
+                ctx.moveTo(obj.points[0].x, obj.points[0].y);
+                obj.points.forEach(p => ctx.lineTo(p.x, p.y));
+            } else if (obj.type === 'rect') {
+                ctx.rect(obj.startX, obj.startY, obj.endX - obj.startX, obj.endY - obj.startY);
+            } else if (obj.type === 'circle') {
+                const r = Math.hypot(obj.endX - obj.startX, obj.endY - obj.startY);
+                ctx.arc(obj.startX, obj.startY, r, 0, 2 * Math.PI);
+            }
+            ctx.stroke();
+        });
+    }
+    async function saveCanvasState() {
+        if (!userId) return;
+        const ref = doc(db, 'artifacts', appId, 'public', 'data', 'drawings', 'dashboard-canvas');
+        await setDoc(ref, { objects: JSON.stringify(drawingObjects) });
+    }
+
+    // --- TASK MANAGEMENT ---
+    const kanbanBoard = document.getElementById('kanban-board');
+    const taskModal = document.getElementById('task-modal');
+    const taskForm = document.getElementById('task-form');
+    const columns = [ { id: 'todo', title: 'To Do' }, { id: 'inprogress', title: 'In Progress' }, { id: 'done', title: 'Done' } ];
+    
+    function renderTaskBoard(tasks) {
+        kanbanBoard.innerHTML = '';
+        columns.forEach(column => {
+            const columnTasks = tasks.filter(t => (t.status || 'todo') === column.id);
+            const columnEl = document.createElement('div');
+            columnEl.className = 'flex-shrink-0 w-full md:w-1/3 bg-surface p-4 rounded-xl border border-border';
+            columnEl.innerHTML = `
+                <h3 class="font-semibold text-lg text-text-primary mb-4">${column.title} <span class="text-sm font-normal text-text-secondary">${columnTasks.length}</span></h3>
+                <div id="tasks-${column.id}" class="task-list space-y-3 h-full min-h-[100px]"></div>`;
+            kanbanBoard.appendChild(columnEl);
+            
+            const taskList = columnEl.querySelector('.task-list');
+            columnTasks.forEach(task => {
+                const card = document.createElement('div');
+                card.id = task.id;
+                card.draggable = true;
+                card.className = 'task-card bg-background p-4 rounded-lg border border-border cursor-pointer hover:border-primary';
+                card.innerHTML = `<p class="font-semibold text-text-primary">${task.title}</p><p class="text-sm text-text-secondary mt-1">${task.description || ''}</p>`;
+                card.addEventListener('dragstart', e => e.dataTransfer.setData('text/plain', task.id));
+                card.addEventListener('click', () => openTaskModal(task));
+                taskList.appendChild(card);
+            });
+
+            taskList.addEventListener('dragover', e => e.preventDefault());
+            taskList.addEventListener('drop', e => {
+                e.preventDefault();
+                const taskId = e.dataTransfer.getData('text/plain');
+                updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'tasks', taskId), { status: column.id });
+            });
+        });
+    }
+    function openTaskModal(task = null) {
+        taskForm.reset();
+        document.getElementById('task-id').value = '';
+        document.getElementById('delete-task-btn').classList.add('hidden');
+        if (task) {
+            document.getElementById('modal-title').textContent = 'Edit Task';
+            Object.keys(task).forEach(key => {
+                const el = document.getElementById(`task-${key}`);
+                if (el) el.value = task[key];
+            });
+            document.getElementById('delete-task-btn').classList.remove('hidden');
+        } else {
+            document.getElementById('modal-title').textContent = 'New Task';
+        }
+        taskModal.classList.remove('hidden');
+    }
+    const closeTaskModal = () => taskModal.classList.add('hidden');
+    document.getElementById('add-task-btn').addEventListener('click', () => openTaskModal());
+    document.getElementById('cancel-task-btn').addEventListener('click', closeTaskModal);
+    taskForm.addEventListener('submit', async e => {
+        e.preventDefault();
+        const id = document.getElementById('task-id').value;
+        const data = {
+            title: document.getElementById('task-title').value,
+            description: document.getElementById('task-description').value,
+            assignee: document.getElementById('task-assignee').value,
+        };
+        const coll = collection(db, 'artifacts', appId, 'public', 'data', 'tasks');
+        if (id) await updateDoc(doc(coll, id), data);
+        else await addDoc(coll, { ...data, status: 'todo' });
+        closeTaskModal();
+    });
+    document.getElementById('delete-task-btn').addEventListener('click', async () => {
+        const id = document.getElementById('task-id').value;
+        if (id && confirm('Delete this task?')) {
+            await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'tasks', id));
+            closeTaskModal();
+        }
+    });
+
+    // --- DOCUMENTATION ---
+    const docListEl = document.getElementById('doc-list');
+    const docEditor = document.getElementById('doc-editor'), docPreview = document.getElementById('doc-preview'), docTitleInput = document.getElementById('doc-title-input');
+    const saveDocBtn = document.getElementById('save-doc-btn'), deleteDocBtn = document.getElementById('delete-doc-btn');
+    const markdownConverter = new showdown.Converter();
+    let currentDocId = null;
+
+    function renderDocList(docs) {
+        docListEl.innerHTML = '';
+        docs.forEach(doc => {
+            const item = document.createElement('div');
+            item.className = `p-3 rounded-lg cursor-pointer transition-colors ${doc.id === currentDocId ? 'bg-primary text-white' : 'hover:bg-surface-light'}`;
+            item.textContent = doc.title || 'Untitled';
+            item.addEventListener('click', () => selectDocument(doc.id));
+            docListEl.appendChild(item);
+        });
+    }
+    async function selectDocument(id) {
+        currentDocId = id;
+        const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'documents', id);
+        const snap = await getDoc(docRef);
+        if (snap.exists()) {
+            const data = snap.data();
+            docTitleInput.value = data.title;
+            docEditor.value = data.content;
+            docPreview.innerHTML = markdownConverter.makeHtml(data.content);
+            [docTitleInput, docEditor].forEach(el => el.disabled = false);
+            [saveDocBtn, deleteDocBtn].forEach(el => el.classList.remove('hidden'));
+        }
+    }
+    docEditor.addEventListener('input', e => docPreview.innerHTML = markdownConverter.makeHtml(e.target.value));
+    document.getElementById('new-doc-btn').addEventListener('click', async () => {
+        const ref = await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'documents'), { title: 'New Document', content: '# Start here' });
+        selectDocument(ref.id);
+    });
+    saveDocBtn.addEventListener('click', () => {
+        if (currentDocId) updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'documents', currentDocId), { title: docTitleInput.value, content: docEditor.value });
+    });
+    deleteDocBtn.addEventListener('click', async () => {
+        if (currentDocId && confirm('Delete this document?')) {
+            await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'documents', currentDocId));
+            currentDocId = null;
+            [docTitleInput, docEditor].forEach(el => { el.disabled = true; el.value = ''; });
+            [saveDocBtn, deleteDocBtn].forEach(el => el.classList.add('hidden'));
+            docPreview.innerHTML = '<p class="text-text-secondary">Select or create a document.</p>';
+        }
+    });
+
+    // --- TABLES ---
+    const tableListEl = document.getElementById('table-list'), tableViewContainer = document.getElementById('table-view-container'), currentTableName = document.getElementById('current-table-name');
+    const tableHead = document.getElementById('table-head'), tableBody = document.getElementById('table-body');
+    let currentTableId = null, tableSortState = {};
+
+    function renderTableList(tables) {
+        tableListEl.innerHTML = '';
+        tables.forEach(table => {
+            const item = document.createElement('div');
+            item.className = `p-3 rounded-lg cursor-pointer transition-colors ${table.id === currentTableId ? 'bg-primary text-white' : 'hover:bg-surface-light'}`;
+            item.textContent = table.name || 'Untitled Table';
+            item.addEventListener('click', () => {
+                currentTableId = table.id;
+                tableSortState = {};
+                renderTable(table);
+            });
+            tableListEl.appendChild(item);
+        });
+    }
+    function renderTable(table) {
+        tableViewContainer.classList.remove('hidden');
+        currentTableName.textContent = table.name;
+        const data = table.data ? JSON.parse(table.data) : { headers: ['Column 1'], rows: [['']] };
+        
+        tableHead.innerHTML = '';
+        const headerRow = tableHead.insertRow();
+        data.headers.forEach((header, i) => {
+            const th = document.createElement('th');
+            th.className = 'p-3 text-left border-b border-border font-semibold cursor-pointer hover:bg-surface-light';
+            const sort = tableSortState[i];
+            th.innerHTML = `${header} ${sort ? (sort === 'asc' ? '▲' : '▼') : ''}`;
+            th.addEventListener('click', () => sortTable(i));
+            headerRow.appendChild(th);
+        });
+
+        tableBody.innerHTML = '';
+        data.rows.forEach((row, rowIndex) => {
+            const tr = tableBody.insertRow();
+            row.forEach((cell, colIndex) => {
+                const td = tr.insertCell();
+                td.className = 'p-1 border-b border-border';
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.value = cell;
+                input.className = 'w-full bg-transparent p-2 rounded-md focus:bg-background focus:ring-1 focus:ring-primary outline-none';
+                input.addEventListener('change', e => updateTableCell(rowIndex, colIndex, e.target.value));
+                td.appendChild(input);
+            });
+        });
+    }
+    async function updateTableData(newData) {
+        if (!currentTableId) return;
+        await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'tables', currentTableId), { data: JSON.stringify(newData) });
+    }
+    async function withTableData(callback) {
+        if (!currentTableId) return;
+        const ref = doc(db, 'artifacts', appId, 'public', 'data', 'tables', currentTableId);
+        const snap = await getDoc(ref);
+        if (snap.exists()) callback(JSON.parse(snap.data().data));
+    }
+    const updateTableCell = (r, c, val) => withTableData(data => { data.rows[r][c] = val; updateTableData(data); });
+    const sortTable = col => withTableData(data => {
+        const dir = tableSortState[col] === 'asc' ? 'desc' : 'asc';
+        data.rows.sort((a, b) => (a[col] < b[col] ? -1 : 1) * (dir === 'asc' ? 1 : -1));
+        tableSortState = { [col]: dir };
+        updateTableData(data);
+    });
+    document.getElementById('new-table-btn').addEventListener('click', async () => {
+        const name = prompt("New table name:");
+        if (name) await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'tables'), { name, data: JSON.stringify({ headers: ['ID', 'Name'], rows: [['1', 'First Item']] }) });
+    });
+    const addRow = () => withTableData(data => { data.rows.push(Array(data.headers.length).fill('')); updateTableData(data); });
+    const addCol = () => withTableData(data => { data.headers.push('New Column'); data.rows.forEach(r => r.push('')); updateTableData(data); });
+    const deleteTable = async () => { if (currentTableId && confirm('Delete this table?')) await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'tables', currentTableId)); };
+    document.getElementById('add-row-btn').addEventListener('click', addRow);
+    document.getElementById('add-col-btn').addEventListener('click', addCol);
+    document.getElementById('delete-table-btn').addEventListener('click', deleteTable);
+    
+    // Initial load
+    showPage('page-dashboard');
+</script>
+
+</body>
+</html>
+
